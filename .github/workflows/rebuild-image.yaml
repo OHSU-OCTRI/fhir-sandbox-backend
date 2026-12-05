@@ -1,0 +1,37 @@
+---
+# Rebuilds this application's container image. The work is done by the shared
+# rebuild-image.yaml in OHSU-OCTRI/shared-workflows.
+name: Rebuild image
+
+# argocd-apps' rebuild-deployed-images.yaml finds runs by this title.
+run-name: Rebuild ${{ inputs.version || github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release tag to rebuild, e.g. v0.4.0. Leave empty to build the selected ref.
+        type: string
+        required: false
+        default: ''
+      java_version:
+        description: Java version override for building the jar. Leave empty to detect it from pom.xml at the tag.
+        type: string
+        required: false
+        default: ''
+
+concurrency:
+  group: rebuild-image-${{ inputs.version || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    name: Rebuild
+    permissions:
+      contents: read
+      packages: write
+    uses: OHSU-OCTRI/shared-workflows/.github/workflows/rebuild-java-image.yaml@main
+    with:
+      version: ${{ inputs.version }}
+      java_version: ${{ inputs.java_version }}
+    secrets: inherit
